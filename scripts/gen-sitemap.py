@@ -10,6 +10,7 @@ Re-run this after publishing or removing content and redeploy sitemap.xml
 to the server (it lives at repo root, alongside robots.txt).
 """
 import re
+from datetime import date
 from pathlib import Path
 
 RENAME_ROOT = {'my-research': 'research', 'about-me': 'about'}
@@ -44,8 +45,8 @@ def main():
 
     for f in sorted((root / 'content/posts').glob('*.md')) + sorted((root / 'content/posts').glob('*.html')):
         fm = parse_fm(f)
-        if fm.get('status') != 'publish':
-            continue
+        if fm.get('status') != 'publish' or fm.get('date', '')[:10] > date.today().isoformat():
+            continue  # drafts, and scheduled posts not yet due (see build-site.py)
         urls.append(f'https://fsgeek.ca/log/{f.stem}/')
 
     for f in sorted((root / 'content/pages').glob('**/*.html')):

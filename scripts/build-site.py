@@ -12,6 +12,9 @@ relocated verbatim rather than run through the template, since merging
 their embedded <style>/<script> into our template risks breaking them.
 
 Draft/private content is skipped entirely (prior-classes-1442 among them).
+A post dated in the future is held back until that date, so a post can be
+scheduled by committing it early; scripts/publish-due.sh runs daily and
+publishes whatever has come due.
 
 The most recent posts also go to an Atom feed at /feed.xml (the old
 WordPress /feed/ URL redirects there; see scripts/gen-redirects.py).
@@ -19,6 +22,7 @@ WordPress /feed/ URL redirects there; see scripts/gen-redirects.py).
 import html
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 import html2text
@@ -37,6 +41,10 @@ SKIP_PAGES = {
 }
 
 FEED_SIZE = 20
+
+
+def is_due(fm):
+    return fm['date'][:10] <= date.today().isoformat()
 
 FM_RE = re.compile(r'^---\n(.*?)\n---\n\n(.*)$', re.DOTALL)
 MD = MarkdownIt('commonmark').enable('table')
@@ -242,7 +250,7 @@ def main():
 
     for f in sorted((root / 'content/posts').glob('*.md')):
         fm, body = parse(f)
-        if fm.get('status') != 'publish':
+        if fm.get('status') != 'publish' or not is_due(fm):
             skipped += 1
             continue
         body_html = MD.render(body)
@@ -251,7 +259,7 @@ def main():
 
     for f in sorted((root / 'content/posts').glob('*.html')):
         fm, body = parse(f)
-        if fm.get('status') != 'publish':
+        if fm.get('status') != 'publish' or not is_due(fm):
             skipped += 1
             continue
         body_html = clean_body(body)
@@ -351,7 +359,7 @@ def main():
     write_404(root)
     write_privacy(root)
 
-    print(f'posts written: {posts_written}  pages written: {pages_written}  raw passthrough: {raw_written}  skipped (draft/private): {skipped}')
+    print(f'posts written: {posts_written}  pages written: {pages_written}  raw passthrough: {raw_written}  skipped (draft/private/not yet due): {skipped}')
     return log_entries
 
 
