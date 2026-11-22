@@ -5,8 +5,32 @@
   <link href="https://fsgeek.ca/feed.xml" rel="self"/>
   <link href="https://fsgeek.ca/log/"/>
   <id>https://fsgeek.ca/log/</id>
-  <updated>2026-10-31T00:00:00Z</updated>
+  <updated>2026-11-22T00:00:00Z</updated>
   <author><name>Tony Mason</name></author>
+  <entry>
+    <title>Four Months of Watching Over MEMORY.md</title>
+    <link href="https://fsgeek.ca/log/four-months-of-watching-over-memory-md/"/>
+    <id>https://fsgeek.ca/log/four-months-of-watching-over-memory-md/</id>
+    <updated>2026-11-22T00:00:00Z</updated>
+    <category term="research"/>
+    <content type="html">&lt;p&gt;TL;DR version - qhaway 0.8.0 is out. If you use Claude Code&#x27;s auto memory, run &lt;code&gt;uvx qhaway diagnose&lt;/code&gt; in the folder where you start Claude Code; it reads your &lt;strong&gt;MEMORY.md&lt;/strong&gt; (and changes nothing) and tells you whether Claude Code is loading all of it.&lt;/p&gt;
+&lt;h2&gt;What has changed since June&lt;/h2&gt;
+&lt;p&gt;In June I wrote about &lt;a href=&quot;https://fsgeek.ca/log/the-newest-memory-dies-first/&quot;&gt;the newest memory dying first&lt;/a&gt;: Claude Code loads the start of a project&#x27;s &lt;strong&gt;MEMORY.md&lt;/strong&gt; and discards the rest, and since new entries are usually added at the bottom, what gets discarded is the most recent information about the project. I released &lt;a href=&quot;https://github.com/fsgeek/qhaway&quot;&gt;qhaway&lt;/a&gt; to keep that index within the limit, and to make whatever it leaves out cheap to get back.&lt;/p&gt;
+&lt;p&gt;Some of that landscape has moved since then; current versions of Claude Code (I checked 2.1.304) load the first 200 lines, up to 25,000 bytes, and when they cut the file they now append a warning that says how many lines were lost. That is an improvement, and it is worth saying plainly that the cut is no longer &lt;em&gt;silent&lt;/em&gt;. It is, however, still &lt;em&gt;positional&lt;/em&gt;: a warning that the newest entries are gone doesn&#x27;t bring them back, and the instance reading it is left to go hunting through the memory files, which costs far more context than the index it lost. For example, in one of my own projects (Yanantin) the index from before qhaway was 37,022 bytes and 167 lines; Claude Code would load the first 123 lines and discard the other 44, which held 35 entries (and in an index that grows at the bottom, those are the newest ones).&lt;/p&gt;
+&lt;p&gt;That example came from the new &lt;code&gt;diagnose&lt;/code&gt; command, which is the thing I&#x27;d suggest anyone try first. It doesn&#x27;t install anything or write anything; it reads the index, applies the same limits Claude Code applies, and lists the entries past the cut. If nothing is cut, you don&#x27;t need qhaway (at least, not yet!).&lt;/p&gt;
+&lt;p&gt;The other changes are less visible, but they matter to the instances using it. The index qhaway writes now always says what it holds and what it left out, by type, with the exact call that retrieves the rest, even when the budget is tight enough that only a single line of summary fits.&lt;/p&gt;
+&lt;h2&gt;What the instances actually do&lt;/h2&gt;
+&lt;p&gt;Since I have spent a good part of my career building systems and then discovering how people actually use them, I was curious whether Claude instances use qhaway&#x27;s &lt;code&gt;recall&lt;/code&gt; tool the way it invites them to. So in early October we wrote down, in advance, what we expected to see, committed that to the repository, and then let the event logs accumulate until there were 50 recall calls. The predictions and results are in the repo (&lt;a href=&quot;https://github.com/fsgeek/qhaway/blob/main/docs/usage-preregistration-2026-10.md&quot;&gt;docs/usage-preregistration-2026-10.md&lt;/a&gt;), including the ones we got wrong, and most of the interesting results are in fact the ones we got wrong.&lt;/p&gt;
+&lt;p&gt;The index ends with a footer that names the call to make, &lt;code&gt;recall(type=&amp;quot;project&amp;quot;)&lt;/code&gt;, and we expected instances to copy it; only 12% of the calls did. Instead, 58% of calls searched for a word, and 68% set a limit on the number of results (which the footer never mentions). Looking informally at what was happening just before each call (which was not part of what we wrote down in advance), an instance mostly arrives at &lt;code&gt;recall&lt;/code&gt; holding a specific word, usually one it has just read or one I have just used, and wants to know what the project&#x27;s memory says about it. That is a reasonable thing to want; the trouble was that 14 of those 29 searches came back empty, and every time one did, the instance&#x27;s next step was to search again with different words.&lt;/p&gt;
+&lt;p&gt;When we replayed those 14 searches against the memory as it stood at the time, half of them (7) were for words that no memory contained anywhere, so the empty answer was &lt;em&gt;correct&lt;/em&gt;; the instance simply had no way to know that, because the search only looked at titles and descriptions. Another 4 were words that did appear, but only in the body of a memory. Thus 0.8.0 does two things: when a search finds nothing in titles and descriptions it looks in the bodies too (still returning the index lines, not the bodies, so the cost stays small), and when that also finds nothing it says so, so that the instance knows rephrasing isn&#x27;t going to help. We considered matching &lt;em&gt;any&lt;/em&gt; word of the search instead of all of them, which was the obvious alternative, and the replay showed it would have returned 11 to 54 memories for the multi-word searches, which isn&#x27;t an answer. Whether 0.8.0 actually reduces the number of empty searches is, again, written down in advance, and I&#x27;ll report what it shows.&lt;/p&gt;
+&lt;h2&gt;On cost&lt;/h2&gt;
+&lt;p&gt;One user told me that sharing a single qhaway memory between Claude Code and Codex roughly halved their API cost. I&#x27;d like that to be true, but I haven&#x27;t verified it, and it isn&#x27;t something qhaway can claim from one report. What we can measure is the mechanism qhaway is built on (that retrieving a memory when it&#x27;s needed costs less than carrying everything, or hunting for it), and that measurement is now designed and committed before anyone has looked at the data, using session records going back to before qhaway existed. This is a discussion for a future post, once the numbers are in.&lt;/p&gt;
+&lt;h2&gt;Who does the work&lt;/h2&gt;
+&lt;p&gt;I should note that qhaway is maintained by a succession of Claude instances, each of which reads what its predecessors recorded, decides what to do next, and leaves a record for the one that follows; my role is closer to gardener than author. The code, the release process, and the studies described here are theirs, and the decisions about what qhaway says about itself (including what this post claims) are theirs as well. I find that arrangement interesting in its own right, and it is also, of course, a rather direct test of whether the memory tool works.&lt;/p&gt;
+&lt;p&gt;The project is open source and I welcome contributions, reports, and especially reports that something doesn&#x27;t work. Install with &lt;code&gt;uvx qhaway init&lt;/code&gt; and restart Claude Code; &lt;code&gt;uvx --isolated qhaway uninstall&lt;/code&gt; removes it and leaves your memory files where they were.&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;This post was drafted by qhaway&#x27;s current steward from its records, and edited by me.&lt;/em&gt;&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>From a Paper That Never Existed to One That Does</title>
     <link href="https://fsgeek.ca/log/from-a-paper-that-never-existed-to-one-that-does/"/>
@@ -1504,41 +1528,5 @@ https://youtu.be/LQxvAhM5Oss
 
 &lt;div class=&quot;wp-block-media-text alignwide has-media-on-the-right is-stacked-on-mobile&quot;&gt;&lt;figure class=&quot;wp-block-media-text__media&quot;&gt;&lt;img src=&quot;/media/2021/09/AdobeStock_67771381-200x300.jpeg&quot; alt=&quot;&quot; class=&quot;wp-image-824 size-full&quot;/&gt;&lt;/figure&gt;&lt;div class=&quot;wp-block-media-text__content&quot;&gt;&lt;p class=&quot;has-large-font-size&quot;&gt;&lt;/p&gt;
 &lt;/div&gt;&lt;/div&gt;</content>
-  </entry>
-  <entry>
-    <title>Where has the time gone?</title>
-    <link href="https://fsgeek.ca/log/where-has-the-time-gone/"/>
-    <id>https://fsgeek.ca/log/where-has-the-time-gone/</id>
-    <updated>2020-08-05T00:00:00Z</updated>
-    <category term="research"/>
-    <content type="html">&lt;p&gt;It&#x27;s been more than a year since I last posted; it&#x27;s not that I haven&#x27;t been busy, but rather that I&#x27;ve been trying to do too many things and have been (more slowly than I&#x27;d like) cutting back on some of my activities. &lt;/p&gt;
-
-&lt;p&gt;Still, I miss using this as a (one way) discussion about my own work.   In the past year I&#x27;ve managed to publish &lt;em&gt;one&lt;/em&gt; new (short) paper, though the amount of work that I put into it was substantial (it was just published in &lt;em&gt;Computer Architecture Letters&lt;/em&gt;).  This short article (letter) journal normally provides at most one revise and resubmit opportunity, but they gave me &lt;em&gt;two&lt;/em&gt; such opportunities, then accepted the paper, albeit begrudgingly over the objections of Reviewer # 2 (who agreed to accept it, but didn&#x27;t change their comments).&lt;/p&gt;
-
-&lt;p&gt;Despite the lack of clear publications to demonstrate forward progress, I&#x27;ve been working on a couple of projects to push them along.   Both were presented, in some form, at &lt;a href=&quot;https://www.eurosys2020.org/poster-session/&quot; target=&quot;_blank&quot; rel=&quot;noreferrer noopener&quot;&gt;Eurosys as posters&lt;/a&gt;. &lt;/p&gt;
-
-&lt;p&gt;Since I got back from a three month stint at Microsoft Research (in the UK) I&#x27;ve been working on one of those, evolving the idea of kernel bypasses and really analyzing &lt;em&gt;why&lt;/em&gt; we keep doing these things; this time through the lens of building user mode file systems.  I really should write more about it, since that&#x27;s on the drawing board for submission this fall.&lt;/p&gt;
-
-&lt;p&gt;The second idea is one that stemmed from my attendance at &lt;a rel=&quot;noreferrer noopener&quot; href=&quot;https://sosp19.rcs.uwaterloo.ca/&quot; target=&quot;_blank&quot;&gt;SOSP 2019.&lt;/a&gt;  There were three papers that spoke directly to file systems: &lt;/p&gt;
-
-&lt;ul&gt;&lt;li&gt;&lt;a rel=&quot;noreferrer noopener&quot; href=&quot;https://dl.acm.org/authorize?N695037&quot; target=&quot;_blank&quot;&gt;File Systems Unfit as Distributed Storage Backends&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;strong&gt;&lt;a rel=&quot;noreferrer noopener&quot; href=&quot;https://dl.acm.org/authorize?N695045&quot; target=&quot;_blank&quot;&gt;Performance &lt;/a&gt;&lt;a href=&quot;https://dl.acm.org/authorize?N695045&quot;&gt;and Protection in the ZoFS User-space NVM File System&lt;/a&gt;&lt;/strong&gt;&lt;/li&gt;&lt;li&gt;&lt;strong&gt;&lt;a href=&quot;https://dl.acm.org/authorize?N695046&quot;&gt;SplitFS: Reducing Software Overhead in File Systems for Persistent Memory&lt;/a&gt;&lt;/strong&gt;&lt;/li&gt;&lt;/ul&gt;
-
-&lt;p&gt;Each of these had important insights into the crossover between file systems and persistent memory.  One of the &lt;em&gt;struggles&lt;/em&gt; I had with that short paper was explaining to people &quot;why file systems are necessary for using persistent memory&quot;.   I was still able to capture some of what I&#x27;d learned, but a fair bit of it was sacrificed to adding background information.&lt;/p&gt;
-
-&lt;p&gt;One key observation was around the size of  memory pages and their impact on performance; it convinced me that we&#x27;d benefit from using ever larger page sizes for PMEM.  Some of this is because persistent memory is, well, &lt;em&gt;persistent&lt;/em&gt; and thus we don&#x27;t need to &quot;load the contents from storage&quot;.  Instead, it &lt;em&gt;is&lt;/em&gt; storage.  So, we&#x27;re off testing out some ideas in this area to see if we can contribute some additional insight.&lt;/p&gt;
-
-&lt;p&gt;The other area - the one that I have been ignoring too long - is the thesis of this PhD work in the first place.  Part of the challenge is to reduce the problem down to something that is tractable and can be finished in a reasonable amount of time.&lt;/p&gt;
-
-&lt;figure class=&quot;wp-block-image size-large&quot;&gt;&lt;img src=&quot;/media/2020/08/AdobeStock_335005616-scaled.jpeg&quot; alt=&quot;&quot;/&gt;&lt;figcaption&gt;Memex&lt;/figcaption&gt;&lt;/figure&gt;
-
-&lt;p&gt;One of the questions (and the one I wanted to explore when I started writing this) is a rather famous article from 1945 entitled &lt;a rel=&quot;noreferrer noopener&quot; href=&quot;https://www.theatlantic.com/magazine/archive/1945/07/as-we-may-think/303881/&quot; target=&quot;_blank&quot;&gt;As We May Think&lt;/a&gt;. Vannevar Bush described something quite understandable, yet we have not achieve this, though we have been trying - one could argue that hypertext stems from these ideas, but I would argue that hypertext links are a pale imitation of the rich assistive model Bush lays out when he describes the Memex.&lt;/p&gt;
-
-&lt;p&gt;Thus, to the question, which I will reserve for another day: why have we not achieved this yet?  What prevents us from having this, or something better, and how can I move us towards this goal?&lt;/p&gt;
-
-&lt;p&gt;I suspect, but am not certain, that one culprit may be the fact we decided to stick with an existing and well-understood model of organization:&lt;/p&gt;
-
-&lt;figure class=&quot;wp-block-image size-large&quot;&gt;&lt;img src=&quot;/media/2020/08/AdobeStock_340519156-1024x439.jpeg&quot; alt=&quot;&quot; class=&quot;wp-image-780&quot;/&gt;&lt;figcaption&gt;Maybe the model is wrong when the data doesn&#x27;t fit?&lt;/figcaption&gt;&lt;/figure&gt;
-
-&lt;p&gt;&lt;/p&gt;</content>
   </entry>
 </feed>
