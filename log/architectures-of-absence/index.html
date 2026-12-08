@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architectures of Absence &middot; fsgeek.ca</title>
+  <meta name="description" content="Architectures of Absence">
+  <link rel="canonical" href="https://fsgeek.ca/log/architectures-of-absence/">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="alternate" type="application/atom+xml" title="fsgeek.ca log" href="/feed.xml">
+  <link rel="alternate" type="text/markdown" href="/log/architectures-of-absence/index.md">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap-wide site-row">
+    <a class="wordmark" href="/"><span class="prompt">~/</span>fsgeek.ca</a>
+    <nav class="primary" aria-label="Primary">
+      <a href="/research/">research</a>
+      <a href="/teaching/" class="teaching-link">teaching</a>
+      <a href="/log/" aria-current="page">log</a>
+      <a href="https://wamason.com/">wamason.com</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div class="breadcrumb"><a href="/">~</a> / <a href="/log/">log</a> / architectures-of-absence</div>
+    <article class="entry">
+      <h1>Architectures of Absence</h1>
+      <div class="entry-meta"><span>2026-12-08</span>
+        <span class="log-tag">research</span></div>
+      <div class="entry-body">
+<p>Early this year I spoke with a friend who was involved in an AI startup company focused on the financial sector.  One of the aspects of the work they were doing caught my attention and I decided to explore it - perfect fodder for the tooling I've been systematically building to improve using AI as an R&amp;D tool.  That is no easy undertaking because I have found several ways that AI can undermine such work.  Sometimes it is due to trained patterns, like <a href="https://fsgeek.ca/log/pichay-treating-llm-context-as-virtual-memory/">Pichay</a> where five different attempts to build a projective gateway silently turned into a proxy server. Sometimes it is due to my request that AI &quot;push back&quot; because I don't need a brown-nosing research companion - the <a href="https://fsgeek.ca/log/how-i-use-sycophancy-to-align-with-truth/">Sycophancy</a> that I've discussed previously.</p>
+<p>But back to the purpose: explore <em>governance</em> in finance.  This was one of my favorite types of projects: one where I didn't know enough to be able to claim that I understood it, but I had some exposure (my very first software development projects were driven from financial services.)  So, I set out to better understand how modern finance handles regulatory compliance and institutional policy in a way that might translate to using AI.  I was critical of <em>post hoc</em> explanations for decisions (e.g., a denied loan or an increased interest rate) that had become popular because what they lacked in <em>transparency</em> they made up for in <em>low cost</em>.  From some of my prior work I was familiar with both criticisms (<a href="https://doi.org/10.1038/s42256-019-0048-x">Cynthia Rudin's work</a>, for example; <a href="https://arxiv.org/abs/1811.10154">free on arXiv</a>) and alternatives.</p>
+<p>So I set out to better understand the complexities of governance.  Throughout the entire process I used AI instances: mostly Claude and ChatGPT, often in an adversarial relationship.  I'd work with them to consider experimental designs: a research question, then hypotheses, then experiments that might falsify the hypotheses, then run the experiments, and then interpret the results.  Most experiments failed.  One habit I picked up around this time was to use <em>pre-registration</em> of the hypotheses, experiments, and expected outcomes. This was done using standard source control mechanisms (git) and OTS anchors, which embed timestamps and git hashes together in a way that makes revising history impractical after a couple hours. A benefit of pre-registered, OTS anchored content is that it provides a structural impediment to AI changing history.  This has an interesting effect, because it seems to increase the honesty of current AI models.</p>
+<p>Eventually I reached a point where my sense was we'd hit a bit of a wall.  Even so, I learned from the work at that point: it turns out that eliminating discrimination in lending isn't possible without using data about the groups you're trying to protect. That was new for <em>me</em> but Claude assured me that was already known.  The paper doesn't claim this, but I don't assume this is &quot;common knowledge&quot; either.  Another interesting (to me) finding came from LendingClub's public loan data (a single data point, but a big one): borrowers who'd held credit longer, our stand-in for age, were charged less than their defaults justified, so the pricing was costing the lender money. It didn't show up in mortgage data that records age directly, which makes it more interesting, not less.  Even so, it helped me realize that if all you look for is <em>unlawful</em> discrimination you might miss <em>lawful</em> discrimination that is costing a bank money.</p>
+<p>So yes, there were interesting insights despite setting it aside.</p>
+<p>I returned to the paper in August: we'd put a lot of work into it and I wasn't convinced it was dead yet (ah, another AI lesson I should write up). Ultimately, we wrote the paper and I added it to SSRN: <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7382358">Architectures of Absence: AI Governance under the FS AI RMF</a></p>
+<h2>Overview</h2>
+<p>The position paper considers the new Financial Services AI Risk Management Framework (FS AI RMF) introduced by the U.S. Government.  As AI is integrated into business in a drive to improve efficiency, the regulatory infrastructure seeks to ensure that the resulting systems balance costs and benefits across banks, regulators, and bank customers.  The paper starts by framing what is being analyzed and how we analyzed it.</p>
+<p>First, the FS AI RMF is oddly specific, giving community banks <strong>230</strong> control objectives.  However, it never defines what any given artifact <em>proves</em>.  Yet, that's precisely where this gets interesting, because the goal of these objectives is to ensure the bank is applying its own policy within the constraints of regulatory requirements.  When a borrower is derated or denied, a bank that used an AI to make the decision can go back and <em>retrospectively</em> construct a rationale for the decision.  While that might satisfy the regulatory requirement, I was concerned that it also permits constructing an opaque model that could encode a <em>chosen</em> discriminatory model.</p>
+<p>This led us to use an <a href="https://en.wikipedia.org/wiki/Empty_chair">empty chair</a> model for considering how the FS AI RMF affected those people who are <em>not</em> present.  For the analysis we considered:</p>
+<ul>
+<li>The applicant.  This one is obvious, since they are often the one that pays the price for a negative decision;</li>
+<li>A future compliance officer.  This might be less clear, but it is highly germane. For a compliance officer, understanding what pre-existing practice was - including a clear explanation of <em>why</em> a decision was made in a particular way - is important for understanding the bank policies as well as potentially identifying practices that might not be in the best interests of the bank.  Regulations change (and <em>that</em> is something I've been exploring with my <a href="https://github.com/fsgeek/levadura_salvaje">Levadura</a> project, but more on that later) but that compliance officer might not understand how that impacts the bank moving forward.  If some or all of decision making is implemented using AI mechanisms, there's a real risk that <em>post hoc</em> explanations can cause drift because they do not reflect contemporaneous decisions of bankers.</li>
+<li>An examiner. Bank examiners are not in the room when the lending decisions have been made: a <em>post hoc</em> decision might be valid, but there's no way to know if that explanation relates to the actual decision made.  Just like the future compliance officer, the examiner has no obvious way to reconstruct the policy that drove the original decision.</li>
+</ul>
+<p>A key part of any decision process is the explanation of the decision. If the artifact was not contemporaneously captured and clearly explained, what we are left with is an explanation that was <em>reviewed</em> but nothing that shows the thought process that reached the conclusion.  &quot;And thus, this is obvious.  The proof is left as an exercise for the reader.&quot;</p>
+<p>This leads to a core point of the position paper: evidence that could contradict the conclusion (e.g., that maybe the loan <em>should</em> have been granted) gets lost.  This is accomplished by:</p>
+<ol>
+<li>A claim needs a specific piece of evidence, but that evidence isn't available (maybe it was never kept, or isn't available at <em>post hoc</em> explanation time).</li>
+<li>A substitute piece of evidence is used (instead of or because it is the only evidence available).</li>
+<li>A more significant conclusion is made using a specific artifact, but no explanation is captured to explain the connection of the evidence to the claim.</li>
+<li>Evidence that <em>could</em> contradict the conclusion isn't available either, whether because nobody asked for it or because it was never kept.</li>
+<li>The person affected by the evidence issues pays the price for that gap.</li>
+</ol>
+<p>In this model &quot;silence is the enabling condition; substitution is the active mechanism.&quot;  The substitute evidence (the &quot;artifact&quot;) is <em>real</em>: &quot;a SHAP value is a real numerical computation... a signed adverse action notice is a real legal instrument.&quot;  The problem arises when that substitute is used to reach a conclusion that it does not support.</p>
+<p>For example: a loan application is denied.  The notice they receive says their debt-to-income ratio exceeds the bank's threshold.  The denial is backed up by a SHAP chart.  The bank reviewer signs off on the explanation: that signature shows the explanation was <em>reviewed</em>, not that it was correct.  It doesn't show that the model refused because of the debt-to-income ratio. Neither the applicant nor the examiner can see the model.  Neither the other applicants nor the decision path are visible.  The records the bank <em>keeps</em> are those that justify the decision, not the records that were used in the computation.  No one can show the stated reason isn't the real one: the <em>plausible</em> story is sufficient (which, ironically, is a current concern with AI usage: it is a persuasive story teller and humans equate certainty with correctness.)</p>
+<p>Thus, the inability to <em>contradict</em> the explanation has been manufactured by the very system that produced it. Nothing here says this is <em>intentional</em>, we're just saying it's real; as the paper puts it, neither label &quot;alone establishes intention, causation, violation, or legal significance.&quot;</p>
+<p>For someone like me, this is the equivalent of building a log that only records the data relative to a success case and then arguing that &quot;no logged errors&quot; is the same as &quot;no errors&quot;.</p>
+<p><img src="/media/architectures-of-absence/ssrn-2026-12-07.png" alt="The SSRN page for Architectures of Absence: AI Governance under the FS AI RMF, showing the abstract, 35 downloads and 102 abstract views" /></p>
+<p>The paper is <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7382358">on SSRN</a>, free under CC BY. If you work in bank compliance, model risk, or examination, I'd like to hear whether this matches what you see: does anyone ask what the explanation was <em>for</em>?</p>
+
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap-wide">
+    <a href="mailto:fsgeek@cs.ubc.ca">fsgeek@cs.ubc.ca</a>
+    &middot; <a href="https://wamason.com/">wamason.com</a>
+    &middot; <a href="https://github.com/fsgeek">github.com/fsgeek</a>
+    &middot; <a href="/privacy/">privacy</a>
+  </div>
+</footer>
+
+</body>
+</html>
